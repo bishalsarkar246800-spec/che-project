@@ -1,0 +1,3490 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Forest Intelligence — AI for Environmental Awareness</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Josefin+Sans:wght@100;200;300;400&display=swap"
+    rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+  <style>
+    :root {
+      --forest-deep: #020d06;
+      --forest-dark: #041a0c;
+      --forest-mid: #073d1a;
+      --forest-green: #0a5c28;
+      --leaf-green: #0a5c28;
+      --neon-green: #116933;
+      /* Darkened for contrast on light BG */
+      --pale-green: #041a0c;
+      --gold: #c8a84b;
+      --misty: rgba(180, 220, 190, 0.08);
+      --fog: rgba(200, 240, 210, 0.04);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background: transparent;
+      color: #041a0c;
+      font-family: 'Josefin Sans', sans-serif;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    /* CUSTOM CURSOR */
+    .cursor {
+      width: 12px;
+      height: 12px;
+      background: var(--forest-dark);
+      border-radius: 50%;
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9999;
+      mix-blend-mode: normal;
+      transition: transform 0.15s ease;
+    }
+
+    .cursor-ring {
+      width: 36px;
+      height: 36px;
+      border: 1px solid rgba(4, 26, 12, 0.4);
+      border-radius: 50%;
+      position: fixed;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 9998;
+      transition: transform 0.4s ease, width 0.3s, height 0.3s;
+    }
+
+    /* NOISE OVERLAY */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9000;
+      opacity: 0.4;
+    }
+
+    /* ===================== NAVIGATION ===================== */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      padding: 24px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      mix-blend-mode: normal;
+    }
+
+    nav::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to bottom, rgba(236, 236, 236, 0.95) 0%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .nav-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem;
+      letter-spacing: 0.3em;
+      color: var(--neon-green);
+      text-transform: uppercase;
+      position: relative;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 32px;
+      list-style: none;
+      position: relative;
+    }
+
+    .nav-links a {
+      color: rgba(4, 26, 12, 0.6);
+      text-decoration: none;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      transition: color 0.3s;
+    }
+
+    .nav-links a:hover {
+      color: var(--neon-green);
+    }
+
+    /* ===================== HERO ===================== */
+    #hero {
+      height: 100vh;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .forest-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* SVG Forest Layers */
+    .forest-layer {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      transform-origin: bottom center;
+    }
+
+    .forest-bg {
+      bottom: -5%;
+      opacity: 0.3;
+    }
+
+    .forest-mid-layer {
+      bottom: -8%;
+      opacity: 0.55;
+    }
+
+    .forest-fg {
+      bottom: -10%;
+      opacity: 1;
+    }
+
+    /* Fog layers */
+    .fog-layer {
+      position: absolute;
+      width: 200%;
+      height: 300px;
+      border-radius: 50%;
+      filter: blur(40px);
+      pointer-events: none;
+    }
+
+    .fog-1 {
+      background: radial-gradient(ellipse, rgba(57, 255, 138, 0.06) 0%, transparent 70%);
+      bottom: 15%;
+      left: -50%;
+      animation: fogDrift1 20s ease-in-out infinite;
+    }
+
+    .fog-2 {
+      background: radial-gradient(ellipse, rgba(10, 92, 40, 0.1) 0%, transparent 70%);
+      bottom: 25%;
+      left: -20%;
+      animation: fogDrift2 28s ease-in-out infinite;
+    }
+
+    .fog-3 {
+      background: radial-gradient(ellipse, rgba(200, 240, 210, 0.04) 0%, transparent 70%);
+      bottom: 5%;
+      left: -30%;
+      animation: fogDrift1 35s ease-in-out infinite reverse;
+    }
+
+    @keyframes fogDrift1 {
+
+      0%,
+      100% {
+        transform: translateX(0) scaleY(1);
+      }
+
+      50% {
+        transform: translateX(15%) scaleY(1.2);
+      }
+    }
+
+    @keyframes fogDrift2 {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      50% {
+        transform: translateX(-10%);
+      }
+    }
+
+    /* Sunrays */
+    .sunray {
+      position: absolute;
+      top: -10%;
+      width: 2px;
+      height: 80vh;
+      background: linear-gradient(to bottom, rgba(200, 168, 75, 0.2), transparent);
+      transform-origin: top center;
+      filter: blur(8px);
+      animation: rayPulse 6s ease-in-out infinite;
+    }
+
+    .sunray:nth-child(1) {
+      left: 30%;
+      transform: rotate(-15deg);
+      animation-delay: 0s;
+    }
+
+    .sunray:nth-child(2) {
+      left: 40%;
+      transform: rotate(-5deg);
+      width: 4px;
+      animation-delay: 1s;
+      opacity: 0.7;
+    }
+
+    .sunray:nth-child(3) {
+      left: 50%;
+      transform: rotate(5deg);
+      animation-delay: 2s;
+    }
+
+    .sunray:nth-child(4) {
+      left: 60%;
+      transform: rotate(15deg);
+      width: 3px;
+      animation-delay: 0.5s;
+      opacity: 0.6;
+    }
+
+    .sunray:nth-child(5) {
+      left: 45%;
+      transform: rotate(0deg);
+      width: 6px;
+      animation-delay: 3s;
+      opacity: 0.4;
+    }
+
+    @keyframes rayPulse {
+
+      0%,
+      100% {
+        opacity: 0.4;
+      }
+
+      50% {
+        opacity: 0.9;
+      }
+    }
+
+    /* Particles */
+    .particles-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .particle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(57, 255, 138, 0.6);
+      animation: particleFloat linear infinite;
+    }
+
+    @keyframes particleFloat {
+      0% {
+        transform: translateY(100vh) translateX(0) rotate(0deg);
+        opacity: 0;
+      }
+
+      10% {
+        opacity: 1;
+      }
+
+      90% {
+        opacity: 1;
+      }
+
+      100% {
+        transform: translateY(-100px) translateX(var(--drift)) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* Birds */
+    .birds-container {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .bird {
+      position: absolute;
+      animation: birdFly linear infinite;
+    }
+
+    .bird svg {
+      animation: birdWing 0.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes birdFly {
+      0% {
+        transform: translateX(-100px) translateY(var(--bird-y));
+        opacity: 0;
+      }
+
+      5% {
+        opacity: 1;
+      }
+
+      95% {
+        opacity: 1;
+      }
+
+      100% {
+        transform: translateX(calc(100vw + 100px)) translateY(calc(var(--bird-y) + var(--bird-drift)));
+        opacity: 0;
+      }
+    }
+
+    @keyframes birdWing {
+      0% {
+        transform: scaleY(1);
+      }
+
+      100% {
+        transform: scaleY(0.5);
+      }
+    }
+
+    /* Hero Content */
+    .hero-content {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 0 24px;
+      max-width: 800px;
+    }
+
+    .hero-eyebrow {
+      font-size: 0.6rem;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: var(--neon-green);
+      margin-bottom: 24px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 0.5s;
+    }
+
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(3rem, 8vw, 7rem);
+      font-weight: 300;
+      line-height: 1.05;
+      color: #041a0c;
+      margin-bottom: 32px;
+      opacity: 0;
+      animation: fadeUp 1.2s ease forwards 0.8s;
+    }
+
+    .hero-title em {
+      font-style: italic;
+      color: var(--neon-green);
+    }
+
+    .hero-subtitle {
+      font-size: 0.75rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(4, 26, 12, 0.5);
+      margin-bottom: 56px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 1.2s;
+    }
+
+    .btn-primary {
+      display: inline-block;
+      padding: 16px 48px;
+      border: 1px solid var(--forest-dark);
+      color: var(--forest-dark);
+      font-family: 'Josefin Sans', sans-serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      background: transparent;
+      position: relative;
+      overflow: hidden;
+      transition: color 0.4s;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 1.6s;
+    }
+
+    .btn-primary::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--forest-dark);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.4s ease;
+      z-index: -1;
+    }
+
+    .btn-primary:hover::before {
+      transform: scaleX(1);
+    }
+
+    .btn-primary:hover {
+      color: #ECECEC;
+    }
+
+    .scroll-indicator {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      animation: fadeUp 1s ease forwards 2.2s;
+    }
+
+    .scroll-indicator span {
+      font-size: 0.55rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(4, 26, 12, 0.4);
+    }
+
+    .scroll-line {
+      width: 1px;
+      height: 60px;
+      background: linear-gradient(to bottom, var(--neon-green), transparent);
+      animation: scrollPulse 2s ease-in-out infinite;
+    }
+
+    @keyframes scrollPulse {
+
+      0%,
+      100% {
+        transform: scaleY(1);
+        opacity: 1;
+      }
+
+      50% {
+        transform: scaleY(0.5);
+        opacity: 0.4;
+      }
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(30px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ===================== SECTION BASE ===================== */
+    section {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .section-label {
+      font-size: 0.55rem;
+      letter-spacing: 0.5em;
+      text-transform: uppercase;
+      color: var(--neon-green);
+      margin-bottom: 16px;
+      opacity: 0.7;
+    }
+
+    .section-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2.5rem, 5vw, 4.5rem);
+      font-weight: 300;
+      line-height: 1.1;
+      color: #041a0c;
+    }
+
+    .section-title em {
+      font-style: italic;
+      color: var(--neon-green);
+    }
+
+    /* ===================== CRISIS SECTION ===================== */
+    #crisis {
+      min-height: 100vh;
+      background: transparent;
+      padding: 120px 0;
+    }
+
+    .crisis-intro {
+      text-align: center;
+      padding: 0 24px;
+      max-width: 700px;
+      margin: 0 auto 100px;
+    }
+
+    .crisis-intro p {
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      color: rgba(4, 26, 12, 0.5);
+      margin-top: 24px;
+      line-height: 1.8;
+    }
+
+    .crisis-stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .crisis-card {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(4, 26, 12, 0.08);
+      padding: 48px 32px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.4s ease;
+    }
+
+    .crisis-card::before {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--neon-green);
+      transform: scaleX(0);
+      transition: transform 0.4s;
+    }
+
+    .crisis-card:hover::before {
+      transform: scaleX(1);
+    }
+
+    .crisis-card:hover {
+      background: rgba(255, 255, 255, 0.6);
+      border-color: rgba(4, 26, 12, 0.15);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.04);
+    }
+
+    .crisis-icon {
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .crisis-number {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3rem;
+      font-weight: 300;
+      color: var(--neon-green);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .crisis-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(4, 26, 12, 0.5);
+    }
+
+    .crisis-desc {
+      font-size: 0.7rem;
+      color: rgba(4, 26, 12, 0.35);
+      margin-top: 12px;
+      line-height: 1.6;
+    }
+
+    /* Deforestation Visualizer */
+    .deforestation-vis {
+      max-width: 1000px;
+      margin: 80px auto 0;
+      padding: 0 24px;
+    }
+
+    .deforestation-vis h3 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem;
+      font-weight: 300;
+      color: #041a0c;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .deforestation-vis p {
+      text-align: center;
+      font-size: 0.7rem;
+      color: rgba(4, 26, 12, 0.4);
+      letter-spacing: 0.1em;
+      margin-bottom: 40px;
+    }
+
+    .tree-grid {
+      display: grid;
+      grid-template-columns: repeat(20, 1fr);
+      gap: 4px;
+    }
+
+    .tree-pixel {
+      aspect-ratio: 1;
+      background: rgba(17, 105, 51, 0.6);
+      border-radius: 4px;
+      transition: background 1s ease, opacity 1s ease, transform 0.3s ease;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+    }
+
+    .tree-pixel:hover {
+      transform: scale(1.1);
+      z-index: 2;
+    }
+
+    .tree-pixel.dead {
+      background: rgba(4, 26, 12, 0.08);
+      box-shadow: none;
+    }
+
+    .tree-pixel.burning {
+      background: #c0392b;
+      animation: burnPulse 0.5s infinite;
+    }
+
+    @keyframes burnPulse {
+
+      0%,
+      100% {
+        background: #c0392b;
+      }
+
+      50% {
+        background: #e67e22;
+      }
+    }
+
+    /* ===================== POLICIES SECTION ===================== */
+    #policies {
+      min-height: 100vh;
+      background: transparent;
+      padding: 120px 0;
+    }
+
+    .policies-header {
+      text-align: center;
+      margin-bottom: 80px;
+      padding: 0 24px;
+    }
+
+    .policies-header p {
+      color: rgba(4, 26, 12, 0.45);
+      font-size: 0.75rem;
+      letter-spacing: 0.15em;
+      margin-top: 20px;
+    }
+
+    .policy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .policy-card {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(4, 26, 12, 0.07);
+      padding: 48px 40px;
+      position: relative;
+      cursor: pointer;
+      transition: all 0.4s;
+      overflow: hidden;
+    }
+
+    .policy-card::after {
+      content: attr(data-year);
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3rem;
+      font-weight: 300;
+      color: rgba(57, 255, 138, 0.07);
+      line-height: 1;
+    }
+
+    .policy-card:hover {
+      background: rgba(255, 255, 255, 0.6);
+      border-color: rgba(57, 255, 138, 0.2);
+    }
+
+    .policy-card:hover::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(57, 255, 138, 0.03) 0%, transparent 60%);
+    }
+
+    .policy-flag {
+      font-size: 2rem;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .policy-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem;
+      font-weight: 300;
+      color: #041a0c;
+      margin-bottom: 12px;
+    }
+
+    .policy-scope {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--neon-green);
+      margin-bottom: 16px;
+    }
+
+    .policy-desc {
+      font-size: 0.72rem;
+      line-height: 1.7;
+      color: rgba(4, 26, 12, 0.45);
+    }
+
+    .policy-progress-bar {
+      margin-top: 24px;
+      height: 2px;
+      background: rgba(57, 255, 138, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .policy-progress-fill {
+      height: 100%;
+      background: linear-gradient(to right, var(--forest-green), var(--neon-green));
+      transition: width 1.5s ease;
+    }
+
+    .policy-progress-label {
+      font-size: 0.6rem;
+      color: rgba(57, 255, 138, 0.6);
+      margin-top: 8px;
+    }
+
+    /* ===================== AI SOLUTIONS ===================== */
+    #ai-solutions {
+      min-height: 100vh;
+      background: transparent;
+      padding: 120px 0;
+    }
+
+    .ai-header {
+      text-align: center;
+      max-width: 700px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+    }
+
+    .ai-header p {
+      color: rgba(4, 26, 12, 0.45);
+      font-size: 0.75rem;
+      line-height: 1.8;
+      letter-spacing: 0.1em;
+      margin-top: 20px;
+    }
+
+    .ai-modules {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .ai-module {
+      padding: 48px 36px;
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(4, 26, 12, 0.06);
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s;
+    }
+
+    .ai-module:hover {
+      background: rgba(255, 255, 255, 0.6);
+      border-color: rgba(57, 255, 138, 0.15);
+    }
+
+    .module-number {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 4rem;
+      font-weight: 300;
+      color: rgba(57, 255, 138, 0.08);
+      line-height: 1;
+      margin-bottom: 16px;
+    }
+
+    .module-icon {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .module-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.4rem;
+      font-weight: 300;
+      color: #041a0c;
+      margin-bottom: 12px;
+    }
+
+    .module-desc {
+      font-size: 0.7rem;
+      line-height: 1.7;
+      color: rgba(4, 26, 12, 0.4);
+      margin-bottom: 24px;
+    }
+
+    .module-use-case {
+      font-size: 0.62rem;
+      letter-spacing: 0.15em;
+      color: var(--neon-green);
+      text-transform: uppercase;
+      padding: 10px 16px;
+      border: 1px solid rgba(4, 26, 12, 0.2);
+      display: inline-block;
+    }
+
+    /* AI Pipeline */
+    .ai-pipeline {
+      max-width: 900px;
+      margin: 80px auto 0;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .pipeline-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem;
+      font-weight: 300;
+      color: #041a0c;
+      margin-bottom: 48px;
+    }
+
+    .pipeline-steps {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      flex-wrap: wrap;
+    }
+
+    .pipeline-step {
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(4, 26, 12, 0.12);
+      padding: 20px 28px;
+      text-align: center;
+      position: relative;
+      min-width: 140px;
+    }
+
+    .pipeline-step-icon {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .pipeline-step-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(4, 26, 12, 0.6);
+    }
+
+    .pipeline-arrow {
+      font-size: 1.2rem;
+      color: var(--neon-green);
+      opacity: 0.4;
+      padding: 0 8px;
+    }
+
+    /* ===================== MINI GAMES ===================== */
+    #games {
+      min-height: 100vh;
+      background: transparent;
+      padding: 120px 0;
+    }
+
+    .games-header {
+      text-align: center;
+      max-width: 600px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+    }
+
+    .games-header p {
+      color: rgba(4, 26, 12, 0.45);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      margin-top: 20px;
+    }
+
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 2px;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .game-card {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(4, 26, 12, 0.08);
+      padding: 56px 48px;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.4s;
+    }
+
+    .game-card:hover {
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .game-card-bg {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transition: opacity 0.4s;
+      background: radial-gradient(ellipse at center, rgba(57, 255, 138, 0.05) 0%, transparent 70%);
+    }
+
+    .game-card:hover .game-card-bg {
+      opacity: 1;
+    }
+
+    .game-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 5rem;
+      font-weight: 300;
+      color: rgba(57, 255, 138, 0.05);
+      position: absolute;
+      top: 16px;
+      right: 24px;
+      line-height: 1;
+    }
+
+    .game-icon {
+      font-size: 2.5rem;
+      margin-bottom: 20px;
+      display: block;
+    }
+
+    .game-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem;
+      font-weight: 300;
+      color: #041a0c;
+      margin-bottom: 12px;
+    }
+
+    .game-desc {
+      font-size: 0.72rem;
+      line-height: 1.7;
+      color: rgba(4, 26, 12, 0.4);
+      margin-bottom: 24px;
+    }
+
+    .game-mechanic {
+      font-size: 0.62rem;
+      letter-spacing: 0.15em;
+      color: rgba(57, 255, 138, 0.6);
+      text-transform: uppercase;
+      border-top: 1px solid rgba(57, 255, 138, 0.1);
+      padding-top: 16px;
+    }
+
+    /* Playable Game */
+    .game-active {
+      max-width: 800px;
+      margin: 60px auto 0;
+      padding: 0 24px;
+    }
+
+    .game-active-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem;
+      font-weight: 300;
+      color: #041a0c;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .game-active-desc {
+      text-align: center;
+      font-size: 0.7rem;
+      color: rgba(4, 26, 12, 0.4);
+      letter-spacing: 0.1em;
+      margin-bottom: 32px;
+    }
+
+    .sort-game {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(4, 26, 12, 0.1);
+      padding: 40px;
+    }
+
+    .sort-bins {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .sort-bin {
+      border: 2px dashed rgba(4, 26, 12, 0.2);
+      padding: 24px 16px;
+      text-align: center;
+      min-height: 100px;
+      transition: border-color 0.3s, background 0.3s;
+      border-radius: 8px;
+    }
+
+    .sort-bin.drag-over {
+      border-color: var(--forest-dark);
+      background: rgba(4, 26, 12, 0.05);
+    }
+
+    .sort-bin-icon {
+      font-size: 2rem;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .sort-bin-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(4, 26, 12, 0.5);
+    }
+
+    .sort-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .sort-item {
+      padding: 10px 20px;
+      border: 1px solid rgba(4, 26, 12, 0.15);
+      cursor: grab;
+      font-size: 1.5rem;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 8px;
+      transition: all 0.2s;
+      user-select: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .sort-item:hover {
+      background: #fff;
+      border-color: var(--forest-dark);
+      transform: scale(1.05);
+    }
+
+    .sort-item:active {
+      cursor: grabbing;
+      opacity: 0.5;
+    }
+
+    .game-score {
+      text-align: center;
+      margin-top: 24px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem;
+      color: var(--forest-dark);
+    }
+
+    .game-feedback {
+      text-align: center;
+      font-size: 0.75rem;
+      color: rgba(4, 26, 12, 0.5);
+      margin-top: 8px;
+      min-height: 24px;
+      letter-spacing: 0.1em;
+    }
+
+    /* Trivia Game */
+    .trivia-game {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(4, 26, 12, 0.1);
+      padding: 40px;
+      margin-top: 40px;
+      text-align: center;
+    }
+
+    .trivia-question {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem;
+      color: #041a0c;
+      margin-bottom: 32px;
+      min-height: 80px;
+    }
+
+    .trivia-options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .trivia-btn {
+      padding: 16px 24px;
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(4, 26, 12, 0.15);
+      color: #041a0c;
+      font-family: 'Josefin Sans', sans-serif;
+      font-size: 0.8rem;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      border-radius: 4px;
+    }
+
+    .trivia-btn:hover {
+      background: rgba(4, 26, 12, 0.05);
+      border-color: var(--forest-dark);
+    }
+
+    .trivia-btn.correct {
+      background: rgba(57, 255, 138, 0.2);
+      border-color: var(--forest-green);
+      color: var(--forest-dark);
+    }
+
+    .trivia-btn.wrong {
+      background: rgba(231, 76, 60, 0.1);
+      border-color: #e74c3c;
+      color: #e74c3c;
+    }
+
+    .trivia-progress {
+      font-size: 0.7rem;
+      color: rgba(4, 26, 12, 0.4);
+      margin-bottom: 16px;
+      letter-spacing: 0.2em;
+    }
+
+    /* ===================== DASHBOARD ===================== */
+    #dashboard {
+      min-height: 100vh;
+      background: transparent;
+      padding: 120px 0;
+    }
+
+    .dashboard-header {
+      text-align: center;
+      max-width: 700px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+    }
+
+    .dashboard-header p {
+      color: rgba(4, 26, 12, 0.45);
+      font-size: 0.75rem;
+      margin-top: 20px;
+      letter-spacing: 0.1em;
+    }
+
+    .dashboard-wrapper {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 0;
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(4, 26, 12, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.05);
+    }
+
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1px;
+      background: rgba(4, 26, 12, 0.05);
+    }
+
+    .dash-card {
+      background: rgba(255, 255, 255, 0.5);
+      padding: 40px 32px;
+      position: relative;
+      overflow: hidden;
+      transition: background 0.5s ease;
+    }
+
+    .dash-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(to right, transparent, rgba(57, 255, 138, 0.3), transparent);
+    }
+
+    .dash-metric {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.8rem;
+      font-weight: 300;
+      color: var(--forest-dark);
+      line-height: 1;
+      margin-bottom: 8px;
+      transition: color 0.5s ease;
+    }
+
+    .dash-metric-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(4, 26, 12, 0.4);
+      margin-bottom: 16px;
+    }
+
+    .dash-trend {
+      font-size: 0.65rem;
+      color: rgba(4, 26, 12, 0.3);
+    }
+
+    .dash-trend.positive {
+      color: var(--neon-green);
+    }
+
+    .dash-trend.negative {
+      color: #e74c3c;
+    }
+
+    /* Chart Row */
+    .dashboard-chart-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 1px;
+      background: rgba(4, 26, 12, 0.05);
+      border-top: 1px solid rgba(4, 26, 12, 0.05);
+    }
+
+    .chart-card {
+      background: rgba(255, 255, 255, 0.5);
+      padding: 40px 32px;
+    }
+
+    .chart-title {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(4, 26, 12, 0.5);
+      margin-bottom: 32px;
+      font-weight: 600;
+    }
+
+    .bar-chart {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 120px;
+    }
+
+    .bar {
+      flex: 1;
+      background: rgba(4, 26, 12, 0.75);
+      backdrop-filter: blur(4px);
+      border-radius: 4px 4px 0 0;
+      position: relative;
+      transition: all 1.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      min-height: 4px;
+      box-shadow: 0 -2px 10px rgba(4, 26, 12, 0.1);
+    }
+
+    .bar-label {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.5rem;
+      color: rgba(4, 26, 12, 0.4);
+      white-space: nowrap;
+    }
+
+    /* SVG Line Chart Styles */
+    .line-chart-container {
+      position: relative;
+      width: 100%;
+      height: 140px;
+    }
+
+    .line-chart-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .chart-line {
+      fill: none;
+      stroke: var(--forest-dark);
+      stroke-width: 4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: drop-shadow(0 8px 12px rgba(4, 26, 12, 0.15));
+      transition: stroke-dasharray 2s ease-out;
+    }
+
+    .chart-dot {
+      fill: #ffffff;
+      stroke: var(--forest-dark);
+      stroke-width: 2.5;
+      transition: all 0.3s ease, opacity 0.5s ease;
+      cursor: pointer;
+    }
+
+    .chart-dot:hover {
+      r: 6;
+      stroke: var(--neon-green);
+      stroke-width: 3;
+    }
+
+    .x-label {
+      font-size: 0.5rem;
+      fill: rgba(4, 26, 12, 0.4);
+      text-anchor: middle;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Circle Chart Interactive Hover */
+    .donut-slice {
+      transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+      cursor: pointer;
+    }
+
+    .donut-slice:hover {
+      stroke-width: 42;
+      filter: drop-shadow(0 4px 12px rgba(4, 26, 12, 0.2));
+    }
+
+    .pie-chart-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .pie-chart-legend {
+      margin-top: 20px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.62rem;
+      color: rgba(4, 26, 12, 0.5);
+    }
+
+    .legend-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    /* ===================== ACTION / CARBON CALCULATOR ===================== */
+    #action {
+      min-height: 100vh;
+      background: transparent;
+      padding: 120px 0;
+    }
+
+    .action-header {
+      text-align: center;
+      max-width: 700px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+    }
+
+    .action-header p {
+      color: rgba(4, 26, 12, 0.45);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+      margin-top: 20px;
+      line-height: 1.8;
+    }
+
+    .calculator {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    .calc-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.2rem;
+      font-weight: 300;
+      color: #041a0c;
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+    }
+
+    .calc-item {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(4, 26, 12, 0.07);
+      padding: 32px;
+    }
+
+    .calc-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(4, 26, 12, 0.4);
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .calc-slider {
+      width: 100%;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      height: 4px;
+      background: rgba(4, 26, 12, 0.1);
+      border-radius: 2px;
+      outline: none;
+      margin-bottom: 8px;
+    }
+
+    .calc-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      background: var(--forest-dark);
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    }
+
+    .calc-value {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem;
+      color: var(--forest-dark);
+    }
+
+    .calc-result {
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid rgba(4, 26, 12, 0.15);
+      padding: 48px;
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    .calc-result-label {
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(4, 26, 12, 0.4);
+      margin-bottom: 16px;
+    }
+
+    .calc-result-number {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 4rem;
+      font-weight: 300;
+      color: var(--forest-dark);
+      line-height: 1;
+    }
+
+    /* ===================== AUDIO TOGGLE ===================== */
+    .audio-toggle {
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(4, 26, 12, 0.1);
+      color: var(--forest-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1000;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+      transition: all 0.3s ease;
+      font-size: 1.2rem;
+    }
+
+    .audio-toggle:hover {
+      transform: scale(1.1);
+      background: #fff;
+    }
+
+    .calc-result-unit {
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: rgba(4, 26, 12, 0.3);
+      margin-top: 8px;
+    }
+
+    .calc-comparison {
+      font-size: 0.72rem;
+      color: rgba(4, 26, 12, 0.4);
+      margin-top: 20px;
+      line-height: 1.7;
+    }
+
+    /* Eco Tips */
+    .eco-tips {
+      max-width: 1000px;
+      margin: 60px auto 0;
+      padding: 0 24px;
+    }
+
+    .eco-tips-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2rem;
+      font-weight: 300;
+      color: #041a0c;
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    .tips-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+
+    .tip-card {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(4, 26, 12, 0.07);
+      padding: 32px;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tip-card:hover {
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .tip-card.pledged {
+      border-color: rgba(57, 255, 138, 0.3);
+      background: rgba(57, 255, 138, 0.05);
+    }
+
+    .tip-card.pledged::after {
+      content: '✓';
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      color: var(--neon-green);
+      font-size: 0.8rem;
+    }
+
+    .tip-emoji {
+      font-size: 2rem;
+      margin-bottom: 16px;
+      display: block;
+    }
+
+    .tip-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+      font-weight: 300;
+      color: #041a0c;
+      margin-bottom: 8px;
+    }
+
+    .tip-desc {
+      font-size: 0.68rem;
+      color: rgba(4, 26, 12, 0.4);
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .tip-pledge {
+      font-size: 0.58rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(57, 255, 138, 0.5);
+    }
+
+    .pledge-count {
+      text-align: center;
+      margin-top: 32px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.5rem;
+      color: var(--neon-green);
+    }
+
+    .pledge-count span {
+      font-family: 'Josefin Sans', sans-serif;
+      font-size: 0.7rem;
+      color: rgba(4, 26, 12, 0.4);
+      display: block;
+      margin-top: 4px;
+      letter-spacing: 0.2em;
+    }
+
+    /* ===================== ENDING ===================== */
+    #ending {
+      min-height: 100vh;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 120px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ending-forest {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      opacity: 0.5;
+    }
+
+    .ending-glow {
+      position: absolute;
+      width: 600px;
+      height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(17, 105, 51, 0.08) 0%, transparent 70%);
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      animation: endingGlow 4s ease-in-out infinite;
+    }
+
+    @keyframes endingGlow {
+
+      0%,
+      100% {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 0.5;
+      }
+
+      50% {
+        transform: translate(-50%, -50%) scale(1.2);
+        opacity: 1;
+      }
+    }
+
+    .ending-message {
+      position: relative;
+      z-index: 2;
+      max-width: 700px;
+    }
+
+    .ending-quote {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 300;
+      line-height: 1.3;
+      color: #041a0c;
+      margin-bottom: 40px;
+    }
+
+    .ending-quote em {
+      color: var(--neon-green);
+      font-style: italic;
+    }
+
+    .ending-sub {
+      font-size: 0.75rem;
+      letter-spacing: 0.2em;
+      color: rgba(4, 26, 12, 0.4);
+      text-transform: uppercase;
+      margin-bottom: 56px;
+    }
+
+    /* ===================== ABOUT SECTION ===================== */
+    #about {
+      min-height: 100vh;
+      background: transparent;
+      padding: 120px 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Fireflies */
+    .firefly {
+      position: absolute;
+      width: 4px;
+      height: 4px;
+      background: rgba(57, 255, 138, 0.8);
+      border-radius: 50%;
+      filter: blur(2px);
+      animation: fireflyFloat linear infinite;
+    }
+
+    @keyframes fireflyFloat {
+      0% {
+        transform: translateY(0) translateX(0);
+        opacity: 0;
+      }
+
+      20% {
+        opacity: 0.8;
+      }
+
+      80% {
+        opacity: 0.8;
+      }
+
+      100% {
+        transform: translateY(var(--fy)) translateX(var(--fx));
+        opacity: 0;
+      }
+    }
+
+    .about-intro {
+      text-align: center;
+      max-width: 700px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .about-vision {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+      font-weight: 300;
+      font-style: italic;
+      color: rgba(4, 26, 12, 0.55);
+      line-height: 1.8;
+      margin-bottom: 20px;
+    }
+
+    .about-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      font-weight: 300;
+      color: #041a0c;
+      margin-bottom: 16px;
+    }
+
+    .creators-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 0 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .creator-card {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(4, 26, 12, 0.1);
+      padding: 48px 36px;
+      text-align: center;
+      position: relative;
+      backdrop-filter: blur(20px);
+      transition: all 0.5s;
+      overflow: hidden;
+    }
+
+    .creator-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(57, 255, 138, 0.05) 0%, transparent 50%);
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    .creator-card:hover::before {
+      opacity: 1;
+    }
+
+    .creator-card:hover {
+      border-color: rgba(57, 255, 138, 0.25);
+      transform: translateY(-8px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 40px rgba(57, 255, 138, 0.05);
+    }
+
+    .creator-avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      border: 1px solid rgba(4, 26, 12, 0.2);
+      margin: 0 auto 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.8rem;
+      background: rgba(255, 255, 255, 0.6);
+      position: relative;
+    }
+
+    .creator-avatar::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1px solid rgba(4, 26, 12, 0.1);
+    }
+
+    .creator-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.6rem;
+      font-weight: 300;
+      color: #041a0c;
+      margin-bottom: 8px;
+    }
+
+    .creator-role {
+      font-size: 0.58rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--neon-green);
+      margin-bottom: 20px;
+      opacity: 0.7;
+    }
+
+    .creator-bio {
+      font-size: 0.7rem;
+      line-height: 1.8;
+      color: rgba(4, 26, 12, 0.4);
+    }
+
+    .about-closing {
+      text-align: center;
+      max-width: 600px;
+      margin: 80px auto 0;
+      padding: 0 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .closing-line {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+      font-weight: 300;
+      font-style: italic;
+      color: rgba(4, 26, 12, 0.4);
+      line-height: 1.8;
+    }
+
+    /* Footer */
+    footer {
+      background: #000;
+      border-top: 1px solid rgba(57, 255, 138, 0.07);
+      padding: 40px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-logo {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.9rem;
+      letter-spacing: 0.3em;
+      color: rgba(57, 255, 138, 0.4);
+      text-transform: uppercase;
+    }
+
+    .footer-copy {
+      font-size: 0.6rem;
+      letter-spacing: 0.2em;
+      color: rgba(4, 26, 12, 0.2);
+    }
+
+    /* ===================== PLANT SCROLLYTELLING ===================== */
+    #plant-sequence {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -100;
+      /* Place it behind everything */
+      opacity: 1;
+      /* Fully visible */
+      pointer-events: none;
+      /* Let clicks pass through to content */
+    }
+
+    .scrolly-canvas {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .scrolly-text {
+      display: none;
+    }
+
+    .scrolly-text h2 {
+      font-family: 'Josefin Sans', sans-serif;
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 16px;
+    }
+
+    .scrolly-text p {
+      font-family: 'Josefin Sans', sans-serif;
+      font-size: clamp(1rem, 2vw, 1.25rem);
+      font-weight: 300;
+      color: rgba(0, 0, 0, 0.6);
+    }
+
+    #st-text-1 {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    #st-text-2 {
+      align-items: flex-start;
+      justify-content: center;
+      text-align: left;
+    }
+
+    #st-text-3 {
+      align-items: flex-end;
+      justify-content: center;
+      text-align: right;
+    }
+
+    #st-text-4 {
+      align-items: center;
+      justify-content: flex-end;
+      text-align: center;
+      padding-bottom: 15vh;
+    }
+
+    /* SCROLL REVEAL */
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 {
+      transition-delay: 0.1s;
+    }
+
+    .reveal-delay-2 {
+      transition-delay: 0.2s;
+    }
+
+    .reveal-delay-3 {
+      transition-delay: 0.3s;
+    }
+
+    .reveal-delay-4 {
+      transition-delay: 0.4s;
+    }
+
+    .reveal-delay-5 {
+      transition-delay: 0.5s;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      .crisis-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .policy-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .ai-modules {
+        grid-template-columns: 1fr;
+      }
+
+      .games-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .dashboard-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .dashboard-chart-row {
+        grid-template-columns: 1fr;
+      }
+
+      .creators-grid {
+        grid-template-columns: 1fr;
+        max-width: 400px;
+      }
+
+      .calc-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .tips-grid {
+        grid-template-columns: 1fr;
+      }
+
+      nav {
+        padding: 20px 24px;
+      }
+
+      .nav-links {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ==================== PLANT SCROLLYTELLING BACKGROUND ==================== -->
+  <div id="plant-sequence">
+    <canvas id="plantCanvas" class="scrolly-canvas"></canvas>
+  </div>
+
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <!-- AUDIO ELEMENTS -->
+  <!-- Public domain ambient forest sound -->
+  <audio id="bgMusic" loop src="https://cdn.freesound.org/previews/515/515823_11304245-lq.mp3"></audio>
+  <button class="audio-toggle" id="audioToggle" aria-label="Toggle ambient sound">
+    🔇
+  </button>
+
+  <!-- NAVIGATION -->
+  <nav>
+    <div class="nav-logo">Forest Intelligence</div>
+    <ul class="nav-links">
+      <li><a href="#crisis">Crisis</a></li>
+      <li><a href="#policies">Policies</a></li>
+      <li><a href="#ai-solutions">AI Solutions</a></li>
+      <li><a href="#games">Explore</a></li>
+      <li><a href="#dashboard">Data</a></li>
+      <li><a href="#about">About</a></li>
+    </ul>
+  </nav>
+
+  <!-- ==================== HERO ==================== -->
+  <section id="hero">
+
+    <!-- Hero Content -->
+    <div class="hero-content">
+      <div class="hero-eyebrow">Environmental AI Initiative — 2025</div>
+      <h1 class="hero-title">
+        Nature is <em>Speaking.</em><br>AI is Listening.
+      </h1>
+      <p class="hero-subtitle">Explore how artificial intelligence can help protect our planet</p>
+      <a href="#crisis" class="btn-primary">Begin the Journey</a>
+    </div>
+
+    <div class="scroll-indicator">
+      <span>Scroll to Explore</span>
+      <div class="scroll-line"></div>
+    </div>
+
+  </section>
+
+  <!-- ==================== CRISIS ==================== -->
+  <section id="crisis">
+    <div class="crisis-intro reveal">
+      <div class="section-label">Chapter 01 — The Reality</div>
+      <h2 class="section-title">Our Planet<br><em>Under Threat</em></h2>
+      <p>The natural world that sustains all life on Earth is under unprecedented stress. Forests are vanishing, oceans
+        are rising, species are disappearing. The data tells a story we can no longer ignore.</p>
+    </div>
+
+    <div class="crisis-stats">
+      <div class="crisis-card reveal reveal-delay-1">
+        <span class="crisis-icon">🌲</span>
+        <!-- 15 Billion yr = ~475 per second -->
+        <div class="crisis-number" data-target="15000000000" data-rate="475" data-format="commas">0</div>
+        <div class="crisis-label">Trees lost this year</div>
+        <div class="crisis-desc">Deforestation has destroyed 46% of the world's trees since the dawn of civilization.
+        </div>
+      </div>
+      <div class="crisis-card reveal reveal-delay-2">
+        <span class="crisis-icon">🌡️</span>
+        <!-- Temperature rise is slow: 0.0000001 per second -->
+        <div class="crisis-number" data-target="1.2452" data-rate="0.0000001" data-format="decimals">0</div>
+        <div class="crisis-label">°C global temp rise</div>
+        <div class="crisis-desc">Earth has warmed >1.2°C above pre-industrial levels, accelerating towards catastrophic
+          thresholds.</div>
+      </div>
+      <div class="crisis-card reveal reveal-delay-3">
+        <span class="crisis-icon">🌊</span>
+        <!-- 8 Million tons yr = ~0.25 tons (250kg) per second -->
+        <div class="crisis-number" data-target="8000000" data-rate="0.25" data-format="commas">0</div>
+        <div class="crisis-label">Tons ocean plastic this year</div>
+        <div class="crisis-desc">Eight million metric tons of plastic enter our oceans annually, devastating marine
+          ecosystems.</div>
+      </div>
+      <div class="crisis-card reveal reveal-delay-4">
+        <span class="crisis-icon">🦋</span>
+        <!-- 150 a day = ~0.0017 per sec. We'll show the daily count ticking -->
+        <div class="crisis-number" data-target="150" data-rate="0.0017" data-format="decimals">0</div>
+        <div class="crisis-label">Species lost today</div>
+        <div class="crisis-desc">The sixth mass extinction is underway, with biodiversity loss accelerating at 1,000x
+          natural rates.</div>
+      </div>
+      <div class="crisis-card reveal reveal-delay-5">
+        <span class="crisis-icon">💨</span>
+        <!-- 7 Million a year = ~0.22 per sec -->
+        <div class="crisis-number" data-target="7000000" data-rate="0.22" data-format="commas">0</div>
+        <div class="crisis-label">Premature deaths this year</div>
+        <div class="crisis-desc">Air pollution causes 7 million premature deaths globally each year, more than any
+          infectious disease.</div>
+      </div>
+    </div>
+
+    <div class="deforestation-vis reveal">
+      <h3>Forest Loss Visualized</h3>
+      <p>Each square represents a portion of global forest cover — watch the crisis unfold</p>
+      <div class="tree-grid" id="treeGrid"></div>
+      <div style="text-align:center;margin-top:20px;display:flex;gap:20px;justify-content:center;align-items:center;">
+        <div
+          style="display:flex;align-items:center;gap:8px;font-size:0.6rem;color:rgba(4,26,12,0.4);letter-spacing:0.1em;">
+          <div style="width:12px;height:12px;background:var(--leaf-green);border-radius:2px;"></div> STANDING FOREST
+        </div>
+        <div
+          style="display:flex;align-items:center;gap:8px;font-size:0.6rem;color:rgba(4,26,12,0.4);letter-spacing:0.1em;">
+          <div style="width:12px;height:12px;background:#c0392b;border-radius:2px;"></div> CURRENTLY BURNING
+        </div>
+        <div
+          style="display:flex;align-items:center;gap:8px;font-size:0.6rem;color:rgba(4,26,12,0.4);letter-spacing:0.1em;">
+          <div style="width:12px;height:12px;background:#3d2b1a;border-radius:2px;opacity:0.5;"></div> LOST
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== POLICIES ==================== -->
+  <section id="policies">
+    <div class="policies-header reveal">
+      <div class="section-label">Chapter 02 — Global Response</div>
+      <h2 class="section-title">World <em>Policies</em><br>& Commitments</h2>
+      <p>Nations and international bodies are responding with landmark agreements, targets, and legislation. Here are
+        the defining environmental policy frameworks shaping our collective future.</p>
+    </div>
+
+    <div class="policy-grid">
+      <div class="policy-card reveal reveal-delay-1" data-year="2015">
+        <span class="policy-flag">🌍</span>
+        <div class="policy-name">Paris Climate Agreement</div>
+        <div class="policy-scope">196 Countries</div>
+        <div class="policy-desc">Landmark international treaty to limit global warming to 1.5°C above pre-industrial
+          levels through nationally determined contributions.</div>
+        <div class="policy-progress-bar">
+          <div class="policy-progress-fill" data-width="68"></div>
+        </div>
+        <div class="policy-progress-label">68% of signatories on track</div>
+      </div>
+
+      <div class="policy-card reveal reveal-delay-2" data-year="2015">
+        <span class="policy-flag">🇺🇳</span>
+        <div class="policy-name">UN SDGs</div>
+        <div class="policy-scope">Global Framework</div>
+        <div class="policy-desc">17 Sustainable Development Goals including SDG 13 (Climate Action), SDG 14 (Life Below
+          Water), and SDG 15 (Life on Land).</div>
+        <div class="policy-progress-bar">
+          <div class="policy-progress-fill" data-width="45"></div>
+        </div>
+        <div class="policy-progress-label">45% progress towards 2030 targets</div>
+      </div>
+
+      <div class="policy-card reveal reveal-delay-3" data-year="2021">
+        <span class="policy-flag">🇪🇺</span>
+        <div class="policy-name">EU Green Deal</div>
+        <div class="policy-scope">European Union</div>
+        <div class="policy-desc">Comprehensive policy initiative targeting climate neutrality by 2050, with a 55%
+          emissions reduction target by 2030.</div>
+        <div class="policy-progress-bar">
+          <div class="policy-progress-fill" data-width="52"></div>
+        </div>
+        <div class="policy-progress-label">52% of legislation enacted</div>
+      </div>
+
+      <div class="policy-card reveal reveal-delay-1" data-year="2022">
+        <span class="policy-flag">🌱</span>
+        <div class="policy-name">Global Reforestation Pledge</div>
+        <div class="policy-scope">141 Countries</div>
+        <div class="policy-desc">Commitment to restore 350 million hectares of degraded forest and agricultural land by
+          2030 under the Bonn Challenge.</div>
+        <div class="policy-progress-bar">
+          <div class="policy-progress-fill" data-width="31"></div>
+        </div>
+        <div class="policy-progress-label">31% of restoration goals met</div>
+      </div>
+
+      <div class="policy-card reveal reveal-delay-2" data-year="2023">
+        <span class="policy-flag">♻️</span>
+        <div class="policy-name">Global Plastics Treaty</div>
+        <div class="policy-scope">175 Nations</div>
+        <div class="policy-desc">Historic treaty to end plastic pollution through binding international rules on
+          production, design, and waste management.</div>
+        <div class="policy-progress-bar">
+          <div class="policy-progress-fill" data-width="20"></div>
+        </div>
+        <div class="policy-progress-label">Negotiations ongoing — 20% finalized</div>
+      </div>
+
+      <div class="policy-card reveal reveal-delay-3" data-year="2022">
+        <span class="policy-flag">🐋</span>
+        <div class="policy-name">Kunming-Montreal GBF</div>
+        <div class="policy-scope">Global Biodiversity</div>
+        <div class="policy-desc">30×30 framework to protect 30% of land and oceans by 2030, halting species extinction
+          and restoring degraded ecosystems.</div>
+        <div class="policy-progress-bar">
+          <div class="policy-progress-fill" data-width="17"></div>
+        </div>
+        <div class="policy-progress-label">17% of target areas protected</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== AI SOLUTIONS ==================== -->
+  <section id="ai-solutions">
+    <div class="ai-header reveal">
+      <div class="section-label">Chapter 03 — Technology</div>
+      <h2 class="section-title"><em>Artificial Intelligence</em><br>Fighting for Nature</h2>
+      <p>From satellite surveillance to deep ocean monitoring, AI systems are becoming the planet's most powerful
+        environmental defenders — operating at scales and speeds impossible for humans alone.</p>
+    </div>
+
+    <div class="ai-modules">
+      <div class="ai-module reveal reveal-delay-1">
+        <div class="module-number">01</div>
+        <span class="module-icon">🛰️</span>
+        <div class="module-title">Forest Monitoring from Space</div>
+        <div class="module-desc">Computer vision models analyze petabytes of satellite imagery daily to detect illegal
+          deforestation, track forest health, and monitor biodiversity corridors in near real-time.</div>
+        <div class="module-use-case">Global Forest Watch — 180+ Countries</div>
+      </div>
+
+      <div class="ai-module reveal reveal-delay-2">
+        <span class="module-icon">🦁</span>
+        <div class="module-number">02</div>
+        <div class="module-title">Wildlife Tracking AI</div>
+        <div class="module-desc">Camera trap networks powered by deep learning can identify thousands of species from
+          photos, helping conservationists map populations and detect poaching activity.</div>
+        <div class="module-use-case">WildMe — 50+ Species Tracked</div>
+      </div>
+
+      <div class="ai-module reveal reveal-delay-3">
+        <span class="module-icon">🌤️</span>
+        <div class="module-number">03</div>
+        <div class="module-title">Climate Prediction Models</div>
+        <div class="module-desc">Neural networks trained on centuries of climate data generate more accurate regional
+          forecasts, helping communities prepare for extreme weather events and sea level changes.</div>
+        <div class="module-use-case">Google DeepMind ClimateAI</div>
+      </div>
+
+      <div class="ai-module reveal reveal-delay-1">
+        <span class="module-icon">🌊</span>
+        <div class="module-number">04</div>
+        <div class="module-title">Ocean Pollution Detection</div>
+        <div class="module-desc">Autonomous drones equipped with AI sensors map plastic accumulation zones, identify
+          pollution sources, and guide cleanup operations across thousands of square kilometers.</div>
+        <div class="module-use-case">The Ocean Cleanup — Pacific Gyre</div>
+      </div>
+
+      <div class="ai-module reveal reveal-delay-2">
+        <span class="module-icon">🌾</span>
+        <div class="module-number">05</div>
+        <div class="module-title">Smart Agriculture AI</div>
+        <div class="module-desc">Precision AI systems reduce fertilizer use by 40%, optimize water irrigation, predict
+          crop diseases early, and minimize agricultural emissions through intelligent farm management.</div>
+        <div class="module-use-case">John Deere See & Spray</div>
+      </div>
+
+      <div class="ai-module reveal reveal-delay-3">
+        <span class="module-icon">📊</span>
+        <div class="module-number">06</div>
+        <div class="module-title">Carbon Emission Analysis</div>
+        <div class="module-desc">AI platforms track real-time emissions from industrial sources, shipping lanes, and
+          cities using satellite data, enabling accurate carbon accounting and emissions verification.</div>
+        <div class="module-use-case">Carbon Mapper — Global Coverage</div>
+      </div>
+    </div>
+
+    <div class="ai-pipeline reveal">
+      <div class="pipeline-title">How AI Environmental Monitoring Works</div>
+      <div class="pipeline-steps">
+        <div class="pipeline-step">
+          <span class="pipeline-step-icon">🛰️</span>
+          <div class="pipeline-step-label">Data Collection</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <span class="pipeline-step-icon">⚙️</span>
+          <div class="pipeline-step-label">Processing</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <span class="pipeline-step-icon">🧠</span>
+          <div class="pipeline-step-label">AI Analysis</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <span class="pipeline-step-icon">⚠️</span>
+          <div class="pipeline-step-label">Alert System</div>
+        </div>
+        <div class="pipeline-arrow">→</div>
+        <div class="pipeline-step">
+          <span class="pipeline-step-icon">🌿</span>
+          <div class="pipeline-step-label">Response</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== GAMES ==================== -->
+  <section id="games">
+    <div class="games-header reveal">
+      <div class="section-label">Chapter 04 — Learn & Play</div>
+      <h2 class="section-title">Interactive<br><em>Challenges</em></h2>
+      <p>Test your environmental knowledge and experience how AI sees the world through these educational mini-games.
+      </p>
+    </div>
+
+    <div class="games-grid">
+      <div class="game-card reveal reveal-delay-1">
+        <div class="game-card-bg"></div>
+        <div class="game-num">01</div>
+        <span class="game-icon">🛰️</span>
+        <div class="game-title">Save the Forest</div>
+        <div class="game-desc">Study satellite imagery and identify signs of illegal deforestation — the same task AI
+          systems perform across millions of acres daily. Spot clearings, access roads, and burn scars.</div>
+        <div class="game-mechanic">Satellite image analysis · 60 second rounds · Pattern recognition</div>
+      </div>
+
+      <div class="game-card reveal reveal-delay-2">
+        <div class="game-card-bg"></div>
+        <div class="game-num">02</div>
+        <span class="game-icon">♻️</span>
+        <div class="game-title">Sort the Waste</div>
+        <div class="game-desc">Race to correctly sort waste into recycling, compost, landfill, and e-waste bins before
+          time runs out. Learn the science of material recovery while competing for a high score.</div>
+        <div class="game-mechanic">Drag & drop · Timed · Educational scoring · Play below ↓</div>
+      </div>
+
+      <div class="game-card reveal reveal-delay-3">
+        <div class="game-card-bg"></div>
+        <div class="game-num">03</div>
+        <span class="game-icon">🏙️</span>
+        <div class="game-title">Build a Green City</div>
+        <div class="game-desc">Place solar arrays, wind turbines, EV charging stations, and green corridors in a growing
+          city. Balance energy production, emissions, and citizen happiness to achieve carbon neutrality.</div>
+        <div class="game-mechanic">Resource management · Strategy · Emissions tracking</div>
+      </div>
+
+      <div class="game-card reveal reveal-delay-4">
+        <div class="game-card-bg"></div>
+        <div class="game-num">04</div>
+        <span class="game-icon">🦎</span>
+        <div class="game-title">Train the AI</div>
+        <div class="game-desc">Label wildlife images to train a species recognition model. Experience firsthand the data
+          labeling process that powers real conservation AI systems monitoring endangered animals worldwide.</div>
+        <div class="game-mechanic">Image labeling · Machine learning concepts · Species ID</div>
+      </div>
+    </div>
+
+    <!-- Playable Sort Game -->
+    <div class="game-active reveal">
+      <div class="game-active-title">♻️ Sort the Waste — Play Now</div>
+      <div class="game-active-desc">Drag items to the correct bin · Score points for correct sorting</div>
+      <div class="sort-game">
+        <div class="sort-bins" id="sortBins">
+          <div class="sort-bin" data-bin="recycle" ondrop="dropItem(event, 'recycle')" ondragover="dragOver(event)">
+            <span class="sort-bin-icon">♻️</span>
+            <div class="sort-bin-label">Recycle</div>
+          </div>
+          <div class="sort-bin" data-bin="compost" ondrop="dropItem(event, 'compost')" ondragover="dragOver(event)">
+            <span class="sort-bin-icon">🌱</span>
+            <div class="sort-bin-label">Compost</div>
+          </div>
+          <div class="sort-bin" data-bin="landfill" ondrop="dropItem(event, 'landfill')" ondragover="dragOver(event)">
+            <span class="sort-bin-icon">🗑️</span>
+            <div class="sort-bin-label">Landfill</div>
+          </div>
+          <div class="sort-bin" data-bin="ewaste" ondrop="dropItem(event, 'ewaste')" ondragover="dragOver(event)">
+            <span class="sort-bin-icon">💻</span>
+            <div class="sort-bin-label">E-Waste</div>
+          </div>
+        </div>
+        <div class="sort-items" id="sortItems"></div>
+        <div class="game-score">Score: <span id="gameScore">0</span></div>
+        <div class="game-feedback" id="gameFeedback">Drag waste items to the correct bins above</div>
+      </div>
+
+      <!-- TRIVIA GAME -->
+      <div class="game-active reveal reveal-delay-2" id="triviaArea">
+        <h3 class="game-active-title">Carbon Trivia</h3>
+        <p class="game-active-desc">Test your environmental knowledge</p>
+
+        <div class="trivia-game">
+          <div class="trivia-progress" id="triviaProgress">Question 1 of 5</div>
+          <div class="trivia-question" id="triviaQuestion">Loading question...</div>
+          <div class="trivia-options" id="triviaOptions">
+            <!-- Buttons injected via JS -->
+          </div>
+          <div class="game-feedback" id="triviaFeedback"></div>
+          <div class="game-score">Score: <span id="triviaScore">0</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== DASHBOARD ==================== -->
+  <section id="dashboard">
+    <div class="dashboard-header reveal">
+      <div class="section-label">Chapter 05 — Live Data</div>
+      <h2 class="section-title">Global Impact<br><em>Dashboard</em></h2>
+      <p>Real-time environmental metrics tracking the state of our planet — from carbon emissions to renewable energy
+        growth and AI-powered conservation projects.</p>
+    </div>
+
+    <div class="dashboard-wrapper">
+      <div class="dashboard-grid">
+        <div class="dash-card reveal reveal-delay-1" id="dashCardCo2">
+          <div class="dash-metric" id="co2Counter">418</div>
+          <div class="dash-metric-label">CO₂ PPM (Atmosphere)</div>
+          <div class="dash-trend negative">↑ +2.4 ppm this year</div>
+        </div>
+        <div class="dash-card reveal reveal-delay-2" id="dashCardRenewable">
+          <div class="dash-metric"><span id="metricRenewable">29</span>%</div>
+          <div class="dash-metric-label">Global Renewable Energy Share</div>
+          <div class="dash-trend positive">↑ +3.2% from last year</div>
+        </div>
+        <div class="dash-card reveal reveal-delay-3" id="dashCardProjects">
+          <div class="dash-metric" id="metricProjects">847</div>
+          <div class="dash-metric-label">Active AI Conservation Projects</div>
+          <div class="dash-trend positive">↑ 47 new projects in 2024</div>
+        </div>
+        <div class="dash-card reveal reveal-delay-4" id="dashCardReforest">
+          <div class="dash-metric"><span id="metricReforest">12.0</span>M</div>
+          <div class="dash-metric-label">Hectares Reforested (AI-assisted)</div>
+          <div class="dash-trend positive">↑ 2.1M ha this year</div>
+        </div>
+      </div>
+
+      <div class="dashboard-chart-row">
+        <div class="chart-card reveal reveal-delay-1">
+          <div class="chart-title">Renewable Energy Growth (TWh) — 2018–2024</div>
+          <div class="line-chart-container" id="energyLineChart">
+            <!-- SVG injected via JS -->
+          </div>
+        </div>
+        <div class="chart-card reveal reveal-delay-2">
+          <div class="chart-title">Carbon Emission Sources</div>
+          <div style="position:relative; width:160px; height:160px; margin:0 auto;">
+            <svg width="160" height="160" viewBox="0 0 160 160" style="display:block;">
+              <circle cx="80" cy="80" r="58" fill="none" stroke="rgba(4,26,12,0.05)" stroke-width="34" />
+              <!-- Transport 43% -->
+              <circle id="pieTransport" class="donut-slice" cx="80" cy="80" r="58" fill="none" stroke="#1a8c3e"
+                stroke-width="34" stroke-dasharray="156 364.4" stroke-dashoffset="0" stroke-linecap="round" />
+              <!-- Industry 30% -->
+              <circle id="pieIndustry" class="donut-slice" cx="80" cy="80" r="58" fill="none" stroke="#0a5c28"
+                stroke-width="34" stroke-dasharray="109 364.4" stroke-dashoffset="-156" stroke-linecap="round" />
+              <!-- Agriculture 17% -->
+              <circle id="pieAgri" class="donut-slice" cx="80" cy="80" r="58" fill="none" stroke="#39ff8a"
+                stroke-width="34" stroke-dasharray="62 364.4" stroke-dashoffset="-265" stroke-linecap="round" />
+              <!-- Other 10% -->
+              <circle id="pieOther" class="donut-slice" cx="80" cy="80" r="58" fill="none" stroke="#c8a84b"
+                stroke-width="34" stroke-dasharray="32 364.4" stroke-dashoffset="-331" stroke-linecap="round" />
+            </svg>
+            <!-- Center Stat -->
+            <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); text-align:center;">
+              <div
+                style="font-family:'Cormorant Garamond',serif; font-size:1.8rem; color:var(--forest-dark); line-height:1;"
+                id="pieCenterVal">61<span style="font-size:1rem;">B</span></div>
+              <div style="font-size:0.4rem; letter-spacing:0.2em; color:rgba(4,26,12,0.4); text-transform:uppercase;">
+                Tons/Yr</div>
+            </div>
+          </div>
+          <div class="pie-chart-legend">
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#1a8c3e;"></div>Transport 43%
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#0a5c28;"></div>Industry 30%
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#39ff8a;"></div>Agriculture 17%
+            </div>
+            <div class="legend-item">
+              <div class="legend-dot" style="background:#c8a84b;"></div>Other 10%
+            </div>
+          </div>
+        </div>
+        <div class="chart-card reveal reveal-delay-3">
+          <div class="chart-title">Biodiversity Index by Region</div>
+          <div class="bar-chart" id="bioChart"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ACTION ==================== -->
+  <section id="action">
+    <div class="action-header reveal">
+      <div class="section-label">Chapter 06 — Your Impact</div>
+      <h2 class="section-title">What <em>You</em><br>Can Do</h2>
+      <p>Individual action, multiplied by billions of people, creates systemic change. Calculate your environmental
+        footprint, discover the most impactful habits to adopt, and make pledges that matter.</p>
+    </div>
+
+    <div class="calculator reveal">
+      <div class="calc-title">Carbon Footprint Calculator</div>
+      <div class="calc-grid">
+        <div class="calc-item">
+          <label class="calc-label">✈️ Flights per year</label>
+          <input type="range" class="calc-slider" id="flightsSlider" min="0" max="20" value="2" oninput="updateCalc()">
+          <div class="calc-value"><span id="flightsVal">2</span> flights</div>
+        </div>
+        <div class="calc-item">
+          <label class="calc-label">🚗 Car km per week</label>
+          <input type="range" class="calc-slider" id="carSlider" min="0" max="1000" value="150" oninput="updateCalc()">
+          <div class="calc-value"><span id="carVal">150</span> km/wk</div>
+        </div>
+        <div class="calc-item">
+          <label class="calc-label">🥩 Meat meals per week</label>
+          <input type="range" class="calc-slider" id="meatSlider" min="0" max="21" value="5" oninput="updateCalc()">
+          <div class="calc-value"><span id="meatVal">5</span> meals</div>
+        </div>
+        <div class="calc-item">
+          <label class="calc-label">⚡ Home energy use (kWh/mo)</label>
+          <input type="range" class="calc-slider" id="energySlider" min="50" max="2000" value="400"
+            oninput="updateCalc()">
+          <div class="calc-value"><span id="energyVal">400</span> kWh</div>
+        </div>
+      </div>
+      <div class="calc-result">
+        <div class="calc-result-label">Estimated Annual Carbon Footprint</div>
+        <div class="calc-result-number" id="carbonResult">8.2</div>
+        <div class="calc-result-unit">Tonnes CO₂ equivalent per year</div>
+        <div class="calc-comparison" id="carbonComparison">This is above the global average of 4.7 tonnes. The target to
+          limit warming to 1.5°C requires 2.3 tonnes per person by 2030.</div>
+      </div>
+    </div>
+
+    <div class="eco-tips reveal">
+      <div class="eco-tips-title">Take the Pledge</div>
+      <div class="tips-grid" id="tipsGrid">
+        <div class="tip-card" onclick="pledgeTip(this)">
+          <span class="tip-emoji">🚲</span>
+          <div class="tip-title">Cycle More, Drive Less</div>
+          <div class="tip-desc">Switching just one car trip per week to cycling can save up to 200kg of CO₂ annually.
+            Use an e-bike for longer distances.</div>
+          <div class="tip-pledge">Click to Pledge →</div>
+        </div>
+        <div class="tip-card" onclick="pledgeTip(this)">
+          <span class="tip-emoji">🌱</span>
+          <div class="tip-title">Plant-Rich Diet</div>
+          <div class="tip-desc">Reducing beef consumption by 50% can cut your food-related emissions by 30%. Try
+            Meatless Mondays as a starting point.</div>
+          <div class="tip-pledge">Click to Pledge →</div>
+        </div>
+        <div class="tip-card" onclick="pledgeTip(this)">
+          <span class="tip-emoji">☀️</span>
+          <div class="tip-title">Switch to Renewables</div>
+          <div class="tip-desc">Switching to a renewable energy tariff eliminates household electricity emissions —
+            typically the largest single change you can make.</div>
+          <div class="tip-pledge">Click to Pledge →</div>
+        </div>
+        <div class="tip-card" onclick="pledgeTip(this)">
+          <span class="tip-emoji">✈️</span>
+          <div class="tip-title">Fly Less Often</div>
+          <div class="tip-desc">A single long-haul flight produces more CO₂ than a month of driving. Consider trains for
+            shorter distances and remote meetings.</div>
+          <div class="tip-pledge">Click to Pledge →</div>
+        </div>
+        <div class="tip-card" onclick="pledgeTip(this)">
+          <span class="tip-emoji">🛍️</span>
+          <div class="tip-title">Buy Less, Buy Better</div>
+          <div class="tip-desc">Consumer goods account for 60% of global emissions. Buy secondhand, repair instead of
+            replace, and choose durable, ethical brands.</div>
+          <div class="tip-pledge">Click to Pledge →</div>
+        </div>
+        <div class="tip-card" onclick="pledgeTip(this)">
+          <span class="tip-emoji">💧</span>
+          <div class="tip-title">Reduce Water Waste</div>
+          <div class="tip-desc">Water treatment is energy-intensive. Install low-flow fixtures, fix leaks, and harvest
+            rainwater to reduce both water and energy consumption.</div>
+          <div class="tip-pledge">Click to Pledge →</div>
+        </div>
+      </div>
+      <div class="pledge-count">
+        <span id="pledgeCounter">0</span> pledges made
+        <span>Click cards above to commit to eco-friendly habits</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PLANT SCROLLYTELLING ==================== -->
+  <section id="plant-sequence">
+    <div class="scrolly-sticky">
+      <canvas id="plantCanvas" class="scrolly-canvas"></canvas>
+
+      <div class="scrolly-text" id="st-text-1">
+        <h2>Verdant Plant.</h2>
+        <p>"Nature engineered perfectly."</p>
+      </div>
+      <div class="scrolly-text" id="st-text-2">
+        <h2>Living Precision.</h2>
+        <p>"Growth guided by design."</p>
+      </div>
+      <div class="scrolly-text" id="st-text-3">
+        <h2>Inside the Roots.</h2>
+        <p>"Where life begins."</p>
+      </div>
+      <div class="scrolly-text" id="st-text-4">
+        <h2>Fully Grown.</h2>
+        <p>"Scroll back to watch it grow again."</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ENDING ==================== -->
+  <section id="ending">
+    <div class="ending-glow"></div>
+
+    <div class="ending-message">
+      <div class="ending-quote reveal">
+        "Technology alone cannot save the Earth.<br>
+        But together, <em>humans and AI can.</em>"
+      </div>
+      <div class="ending-sub reveal">A commitment to our shared future</div>
+      <a href="#about" class="btn-primary reveal">Protect the Planet</a>
+    </div>
+  </section>
+
+  <!-- ==================== ABOUT ==================== -->
+  <section id="about">
+    <!-- Fireflies -->
+    <div id="fireflies"></div>
+
+    <div class="about-intro reveal">
+      <div class="section-label">About the Creators</div>
+      <div class="about-vision">
+        "This project was created with the vision of combining technology, creativity, and environmental awareness to
+        inspire people to think about the future of our planet."
+      </div>
+      <h2 class="about-title">Meet the<br>Team</h2>
+    </div>
+
+    <div class="creators-grid">
+      <div class="creator-card reveal reveal-delay-1">
+        <div class="creator-avatar">🌿</div>
+        <div class="creator-name">Shaivi</div>
+        <div class="creator-role">Creative Visionary</div>
+        <div class="creator-bio">A passionate innovator interested in using technology and creativity to raise awareness
+          about environmental challenges and inspire positive change.</div>
+      </div>
+      <div class="creator-card reveal reveal-delay-2">
+        <div class="creator-avatar">⚡</div>
+        <div class="creator-name">Dinesh</div>
+        <div class="creator-role">Experience Architect</div>
+        <div class="creator-bio">A problem solver who enjoys building impactful digital experiences that combine
+          technology, sustainability, and storytelling.</div>
+      </div>
+      <div class="creator-card reveal reveal-delay-3">
+        <div class="creator-avatar">🧠</div>
+        <div class="creator-name">Bishal</div>
+        <div class="creator-role">AI & Data Specialist</div>
+        <div class="creator-bio">A developer focused on AI, data science, and interactive technologies, exploring how
+          intelligent systems can help protect the planet.</div>
+      </div>
+    </div>
+
+    <div class="about-closing reveal">
+      <div class="closing-line">
+        "Together, we believe technology and human creativity can work side by side to build a more sustainable world."
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="footer-logo">Forest Intelligence</div>
+    <div class="footer-copy">© 2025 Shaivi · Dinesh · Bishal — All Rights Reserved</div>
+  </footer>
+
+  <script>
+    // ======= AUDIO TOGGLE =======
+    const bgMusic = document.getElementById('bgMusic');
+    const audioToggle = document.getElementById('audioToggle');
+    let isPlaying = false;
+
+    // Attempt to drop volume so it's ambient
+    bgMusic.volume = 0.3;
+
+    audioToggle.addEventListener('click', () => {
+      if (isPlaying) {
+        bgMusic.pause();
+        audioToggle.textContent = '🔇';
+      } else {
+        bgMusic.play().catch(e => console.log("Audio play failed:", e));
+        audioToggle.textContent = '🔊';
+      }
+      isPlaying = !isPlaying;
+    });
+
+    // ======= CURSOR =======
+    const cursor = document.getElementById('cursor');
+    const cursorRing = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    function animateCursor() {
+      cursor.style.transform = `translate(${mx - 6}px, ${my - 6}px)`;
+      rx += (mx - rx) * 0.12;
+      ry += (my - ry) * 0.12;
+      cursorRing.style.transform = `translate(${rx - 18}px, ${ry - 18}px)`;
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+    document.querySelectorAll('a, button, .game-card, .tip-card, .crisis-card, .policy-card, .sort-item').forEach(el => {
+      el.addEventListener('mouseenter', () => { cursorRing.style.width = '60px'; cursorRing.style.height = '60px'; cursor.style.transform += ' scale(1.5)'; });
+      el.addEventListener('mouseleave', () => { cursorRing.style.width = '36px'; cursorRing.style.height = '36px'; });
+    });
+
+    // ======= PARTICLES & BIRDS REMOVED =======
+    // Code for particles and birds intentionally removed
+    // since we replaced them with the plant sequence.
+
+    // ======= TREE GRID =======
+    const treeGrid = document.getElementById('treeGrid');
+    const totalTrees = 200;
+    let deadTrees = new Set();
+    for (let i = 0; i < totalTrees; i++) {
+      const t = document.createElement('div');
+      t.className = 'tree-pixel';
+      // Removed emoji to create a clean heatmap aesthetic
+      treeGrid.appendChild(t);
+    }
+    function animateTrees() {
+      const trees = treeGrid.querySelectorAll('.tree-pixel');
+      let idx = Math.floor(Math.random() * totalTrees);
+      while (deadTrees.has(idx)) idx = Math.floor(Math.random() * totalTrees);
+      const t = trees[idx];
+      t.classList.add('burning');
+      setTimeout(() => {
+        t.classList.remove('burning');
+        t.classList.add('dead');
+        t.textContent = '🪵';
+        deadTrees.add(idx);
+        if (deadTrees.size < 70) setTimeout(animateTrees, 800);
+      }, 1500);
+    }
+    setTimeout(animateTrees, 2000);
+
+    // ======= LIVE COUNTER ANIMATION =======
+    function animateCounter(el) {
+      if (el.dataset.animated) return; // Prevent double-triggering
+      el.dataset.animated = "true";
+
+      const target = parseFloat(el.dataset.target);
+      const ratePerSec = parseFloat(el.dataset.rate) || 0;
+      const format = el.dataset.format || "decimals"; // 'commas' or 'decimals'
+
+      const duration = 2000;
+      const start = performance.now();
+
+      let currentValue = 0;
+
+      function render(val) {
+        if (format === 'commas') {
+          el.textContent = Math.floor(val).toLocaleString();
+        } else {
+          // Dynamic precision based on the size of the number and rate
+          const precision = ratePerSec < 0.1 ? 4 : (target < 1000 ? 1 : 0);
+          el.textContent = val.toFixed(precision);
+        }
+      }
+
+      function tick(now) {
+        const elapsed = now - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+
+        currentValue = target * eased;
+        render(currentValue);
+
+        if (progress < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          // Initial roll-up finished, start the live ticking
+          currentValue = target;
+
+          let lastTime = performance.now();
+          function liveTick(time) {
+            const dt = (time - lastTime) / 1000; // seconds elapsed
+            lastTime = time;
+            currentValue += (ratePerSec * dt);
+            render(currentValue);
+            requestAnimationFrame(liveTick);
+          }
+          requestAnimationFrame(liveTick);
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // ======= SCROLL REVEAL =======
+    const revealEls = document.querySelectorAll('.reveal');
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          // Counter animation
+          const counters = entry.target.querySelectorAll('[data-target]');
+          counters.forEach(c => animateCounter(c));
+          // Progress bars
+          const bars = entry.target.querySelectorAll('.policy-progress-fill');
+          bars.forEach(b => { setTimeout(() => { b.style.width = b.dataset.width + '%'; }, 400); });
+        }
+      });
+    }, { threshold: 0.15 });
+    revealEls.forEach(el => revealObserver.observe(el));
+
+    // Also observe crisis cards for counters
+    document.querySelectorAll('.crisis-card').forEach(card => {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            const counter = e.target.querySelector('[data-target]');
+            if (counter) animateCounter(counter);
+            obs.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.5 });
+      obs.observe(card);
+    });
+
+    // ======= POLICY PROGRESS BARS =======
+    document.querySelectorAll('.policy-progress-fill').forEach(bar => {
+      bar.style.width = '0%';
+      const obs = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            setTimeout(() => { e.target.style.width = e.target.dataset.width + '%'; }, 300);
+            obs.unobserve(e.target);
+          }
+        });
+      }, { threshold: 0.5 });
+      obs.observe(bar);
+    });
+
+    // ======= ENERGY LINE CHART =======
+    const energyData = [
+      { year: '2018', val: 26 },
+      { year: '2019', val: 28 },
+      { year: '2020', val: 29 },
+      { year: '2021', val: 30 },
+      { year: '2022', val: 32 },
+      { year: '2023', val: 35 },
+      { year: '2024', val: 39 },
+    ];
+
+    const energyContainer = document.getElementById('energyLineChart');
+
+    function renderLineChart(data, isLiveUpdate = false) {
+      if (!energyContainer) return;
+
+      const width = energyContainer.clientWidth || 300; // fallback width
+      const height = 120; // fixed height
+      const padX = 16;
+      const padY = 25;
+
+      const minVal = 20;
+      const maxVal = 42;
+
+      const stepX = (width - (padX * 2)) / (Math.max(1, data.length - 1));
+
+      let svgContent = `<svg class="line-chart-svg" viewBox="0 0 ${width} 140">`;
+      let points = [];
+      let dotsHtml = '';
+      let labelsHtml = '';
+
+      data.forEach((d, i) => {
+        const x = padX + (i * stepX);
+        const yNorm = (d.val - minVal) / (maxVal - minVal);
+        const y = height - (yNorm * height);
+
+        points.push(`${x},${y}`);
+
+        // Stagger dot reveal unless it's a fast live update
+        const delay = isLiveUpdate ? (i === data.length - 1 ? 0.3 : 0) : (i * 0.1) + 0.5;
+        const opacity = isLiveUpdate ? 1 : 0;
+
+        dotsHtml += `<circle class="chart-dot" id="dot-${i}" cx="${x}" cy="${y}" r="4" style="opacity: ${opacity}; transition-delay: ${delay}s;" />`;
+        labelsHtml += `<text class="x-label" x="${x}" y="135">${d.year}</text>`;
+      });
+
+      const polyline = `<polyline class="chart-line" id="energyPolyline" points="${points.join(' ')}" stroke-dasharray="1000" stroke-dashoffset="1000" />`;
+
+      svgContent += polyline + dotsHtml + labelsHtml + `</svg>`;
+      energyContainer.innerHTML = svgContent;
+    }
+
+    // Initial render
+    renderLineChart(energyData);
+
+    const energyObs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          // Trigger Line drawing animation
+          setTimeout(() => {
+            const line = document.getElementById('energyPolyline');
+            if (line) line.style.strokeDashoffset = '0';
+
+            // Fade in dots
+            for (let i = 0; i < energyData.length; i++) {
+              const dot = document.getElementById(`dot-${i}`);
+              if (dot) dot.style.opacity = '1';
+            }
+          }, 200);
+          energyObs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    if (energyContainer) energyObs.observe(energyContainer);
+
+    // Handle Window Resize for Line Chart
+    window.addEventListener('resize', () => {
+      renderLineChart(energyData, true);
+      const line = document.getElementById('energyPolyline');
+      if (line) line.style.strokeDashoffset = '0';
+    });
+
+    const bioData = [
+      { label: 'Amazon', height: 108, color: '#39ff8a' },
+      { label: 'Congo', height: 95, color: '#1a8c3e' },
+      { label: 'SE Asia', height: 72, color: '#0a5c28' },
+      { label: 'Arctic', height: 48, color: '#c8a84b' },
+      { label: 'Europe', height: 34, color: '#073d1a' },
+    ];
+    const bioChart = document.getElementById('bioChart');
+    const bioBars = [];
+    bioData.forEach(d => {
+      const bar = document.createElement('div');
+      bar.className = 'bar';
+      bar.style.cssText = `
+        height: 4px;
+        background: ${d.color};
+        opacity: 0.85;
+        border-radius: 4px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+      `;
+      bar.innerHTML = `<div class="bar-label">${d.label}</div>`;
+      bioChart.appendChild(bar);
+      bioBars.push({ el: bar, height: d.height });
+    });
+
+    const bioObs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          bioBars.forEach((b, i) => {
+            setTimeout(() => { b.el.style.height = b.height + 'px'; }, i * 200);
+          });
+          bioObs.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.5 });
+    bioObs.observe(bioChart);
+
+    // ======= 5-MINUTE LIVE DASHBOARD SYNC =======
+    let renewableVal = 29.0;
+    let projectsVal = 847;
+    let reforestVal = 12.0;
+
+    const elRenewable = document.getElementById('metricRenewable');
+    const elProjects = document.getElementById('metricProjects');
+    const elReforest = document.getElementById('metricReforest');
+
+    const cardRenewable = document.getElementById('dashCardRenewable');
+    const cardProjects = document.getElementById('dashCardProjects');
+    const cardReforest = document.getElementById('dashCardReforest');
+
+    function triggerCardUpdate(cardEl) {
+      // Flash green effect
+      cardEl.style.background = 'rgba(57, 255, 138, 0.4)';
+      const metricText = cardEl.querySelector('.dash-metric');
+      if (metricText) metricText.style.color = '#1a8c3e';
+
+      setTimeout(() => {
+        cardEl.style.background = 'rgba(255, 255, 255, 0.5)';
+        if (metricText) metricText.style.color = 'var(--forest-dark)';
+      }, 1000);
+    }
+
+    // Interval fires every 5 minutes (300,000 ms)
+    setInterval(() => {
+      // Small simulated increments
+      renewableVal += 0.1;
+      projectsVal += Math.floor(Math.random() * 3) + 1; // Add 1-3 new projects
+      reforestVal += 0.01;
+
+      // Update text
+      if (elRenewable) elRenewable.textContent = renewableVal.toFixed(1);
+      if (elProjects) elProjects.textContent = projectsVal;
+      if (elReforest) elReforest.textContent = reforestVal.toFixed(2);
+
+      // Trigger visual flash
+      if (cardRenewable) triggerCardUpdate(cardRenewable);
+      if (cardProjects) triggerCardUpdate(cardProjects);
+      if (cardReforest) triggerCardUpdate(cardReforest);
+
+      // --- Morph the Charts ---
+      // 1. Redraw SVG Line graph with new 2025 Data
+      if (energyData.length === 7) {
+        energyData.push({ year: '2025', val: 41 }); // Add live data point
+        renderLineChart(energyData, true); // re-render with new data
+        // Immediately draw line
+        setTimeout(() => {
+          const line = document.getElementById('energyPolyline');
+          if (line) {
+            line.style.transition = 'stroke-dasharray 1s ease-out';
+            line.style.strokeDasharray = '1000';
+            line.style.strokeDashoffset = '0';
+          }
+        }, 50);
+      }
+
+      // 2. Adjust Bio Bars by +/- 10%
+      bioBars.forEach(b => {
+        const factor = 1 + ((Math.random() * 0.2) - 0.1); // 0.9 to 1.1
+        const newHeight = Math.max(20, Math.min(115, b.height * factor));
+        b.el.style.height = newHeight + 'px';
+      });
+
+      // 3. Adjust Pie Slices (Animate SVG stroke gaps)
+      const pieCenter = document.getElementById('pieCenterVal');
+      if (pieCenter) pieCenter.innerHTML = '59<span style="font-size:1rem;">B</span>';
+
+      const pTrans = document.getElementById('pieTransport');
+      const pInd = document.getElementById('pieIndustry');
+      const pAgri = document.getElementById('pieAgri');
+      const pOther = document.getElementById('pieOther');
+
+      if (pTrans && pInd && pAgri && pOther) {
+        // Shift proportions slightly away from transport, into other
+        pTrans.style.strokeDasharray = "146 364.4";
+        pInd.style.strokeDashoffset = "-146";
+        pAgri.style.strokeDashoffset = "-255";
+        pOther.style.strokeDasharray = "46.4 364.4";
+        pOther.style.strokeDashoffset = "-317";
+      }
+
+      console.log("Dashboard data synced with Global Response networks.");
+    }, 300000);
+
+    // ======= CARBON CALCULATOR =======
+    function updateCalc() {
+      const flights = +document.getElementById('flightsSlider').value;
+      const car = +document.getElementById('carSlider').value;
+      const meat = +document.getElementById('meatSlider').value;
+      const energy = +document.getElementById('energySlider').value;
+      document.getElementById('flightsVal').textContent = flights;
+      document.getElementById('carVal').textContent = car;
+      document.getElementById('meatVal').textContent = meat;
+      document.getElementById('energyVal').textContent = energy;
+
+      const total = (flights * 0.9 + (car * 52 * 0.00021) + (meat * 52 * 0.005) + (energy * 12 * 0.000233)).toFixed(1);
+      document.getElementById('carbonResult').textContent = total;
+
+      const t = parseFloat(total);
+      let comparison;
+      if (t < 2.3) comparison = '🌿 Excellent! You\'re already at or below the 2030 climate target of 2.3 tonnes per person.';
+      else if (t < 4.7) comparison = '🌱 Good progress. You\'re below the global average of 4.7 tonnes. Keep pushing toward the 2.3 tonne target.';
+      else if (t < 10) comparison = '⚠️ Above global average of 4.7 tonnes. The target to limit warming to 1.5°C requires 2.3 tonnes per person by 2030.';
+      else comparison = '🔥 Significantly above average. Consider major lifestyle changes — especially flights and driving — to reduce your footprint.';
+      document.getElementById('carbonComparison').textContent = comparison;
+    }
+    updateCalc();
+
+    // ======= PLEDGE TIPS =======
+    let pledgeCount = 0;
+    function pledgeTip(card) {
+      if (!card.classList.contains('pledged')) {
+        card.classList.add('pledged');
+        pledgeCount++;
+        document.getElementById('pledgeCounter').textContent = pledgeCount;
+        const tip = card.querySelector('.tip-pledge');
+        tip.textContent = '✓ Pledged!';
+      }
+    }
+
+    // ======= SORT GAME =======
+    const wasteItems = [
+      { emoji: '📰', name: 'Newspaper', bin: 'recycle' },
+      { emoji: '🍎', name: 'Apple core', bin: 'compost' },
+      { emoji: '🛍️', name: 'Plastic bag', bin: 'landfill' },
+      { emoji: '💡', name: 'Light bulb', bin: 'ewaste' },
+      { emoji: '🥫', name: 'Tin can', bin: 'recycle' },
+      { emoji: '🥕', name: 'Carrot peel', bin: 'compost' },
+      { emoji: '📱', name: 'Old phone', bin: 'ewaste' },
+      { emoji: '🧴', name: 'Shampoo bottle', bin: 'recycle' },
+      { emoji: '☕', name: 'Coffee grounds', bin: 'compost' },
+      { emoji: '🔋', name: 'Battery', bin: 'ewaste' },
+      { emoji: '🧻', name: 'Paper towel', bin: 'landfill' },
+      { emoji: '📦', name: 'Cardboard box', bin: 'recycle' },
+    ];
+
+    let gameScore = 0;
+    const sortItemsEl = document.getElementById('sortItems');
+    let activeItems = [...wasteItems];
+
+    function initGame() {
+      sortItemsEl.innerHTML = '';
+      activeItems.forEach((item, i) => {
+        const el = document.createElement('div');
+        el.className = 'sort-item';
+        el.draggable = true;
+        el.dataset.bin = item.bin;
+        el.dataset.idx = i;
+        el.title = item.name;
+        el.textContent = item.emoji;
+        el.addEventListener('dragstart', e => {
+          e.dataTransfer.setData('text/plain', JSON.stringify({ bin: item.bin, idx: i }));
+          el.style.opacity = '0.4';
+        });
+        el.addEventListener('dragend', () => { el.style.opacity = '1'; });
+        sortItemsEl.appendChild(el);
+      });
+    }
+    initGame();
+
+    function dragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+    document.querySelectorAll('.sort-bin').forEach(bin => {
+      bin.addEventListener('dragleave', () => bin.classList.remove('drag-over'));
+    });
+
+    function dropItem(e, binType) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      try {
+        const data = JSON.parse(e.dataTransfer.getData('text/plain'));
+        const isCorrect = data.bin === binType;
+        const feedback = document.getElementById('gameFeedback');
+        const scoreEl = document.getElementById('gameScore');
+        if (isCorrect) {
+          gameScore += 10;
+          feedback.style.color = 'var(--forest-green)';
+          feedback.textContent = `✓ Correct! +10 points`;
+          // Remove item
+          const itemEl = sortItemsEl.querySelector(`[data-idx="${data.idx}"]`);
+          if (itemEl) { itemEl.style.transform = 'scale(0)'; setTimeout(() => itemEl.remove(), 300); }
+        } else {
+          gameScore = Math.max(0, gameScore - 3);
+          feedback.style.color = '#e74c3c';
+          feedback.textContent = `✗ Not quite! -3 points — try the correct bin`;
+        }
+        scoreEl.textContent = gameScore;
+        setTimeout(() => { feedback.style.color = 'rgba(4,26,12,0.5)'; }, 2000);
+      } catch (err) { }
+    }
+
+    // ======= TRIVIA GAME =======
+    const triviaData = [
+      {
+        question: "Which sector is the largest contributor to global greenhouse gas emissions?",
+        options: ["Agriculture", "Energy/Electricity", "Transportation"],
+        correct: 1
+      },
+      {
+        question: "Approximately what percentage of the Earth's surface is covered by forests?",
+        options: ["15%", "31%", "45%"],
+        correct: 1
+      },
+      {
+        question: "How long does it typically take for a plastic bottle to decompose?",
+        options: ["50 years", "200 years", "450+ years"],
+        correct: 2
+      },
+      {
+        question: "What is the primary greenhouse gas emitted by human activities?",
+        options: ["Methane", "Carbon Dioxide", "Nitrous Oxide"],
+        correct: 1
+      },
+      {
+        question: "Which of the following absorbs the most CO2 globally?",
+        options: ["The Oceans", "The Amazon Rainforest", "Artificial Carbon Capture"],
+        correct: 0
+      }
+    ];
+
+    let triviaIndex = 0;
+    let triviaScoreVal = 0;
+
+    const triviaProgress = document.getElementById('triviaProgress');
+    const triviaQuestion = document.getElementById('triviaQuestion');
+    const triviaOptions = document.getElementById('triviaOptions');
+    const triviaFeedback = document.getElementById('triviaFeedback');
+    const triviaScore = document.getElementById('triviaScore');
+
+    function loadTriviaQuestion() {
+      if (triviaIndex >= triviaData.length) {
+        triviaProgress.textContent = "Quiz Complete!";
+        triviaQuestion.textContent = `You scored ${triviaScoreVal} out of ${triviaData.length * 10}!`;
+        triviaOptions.innerHTML = `<button class="trivia-btn" onclick="resetTrivia()">Play Again</button>`;
+        return;
+      }
+
+      const q = triviaData[triviaIndex];
+      triviaProgress.textContent = `Question ${triviaIndex + 1} of ${triviaData.length}`;
+      triviaQuestion.textContent = q.question;
+      triviaOptions.innerHTML = '';
+
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'trivia-btn';
+        btn.textContent = opt;
+        btn.onclick = () => handleTriviaGuess(idx, btn);
+        triviaOptions.appendChild(btn);
+      });
+    }
+
+    function handleTriviaGuess(guessIdx, btnEl) {
+      // Disable all buttons
+      const allBtns = triviaOptions.querySelectorAll('.trivia-btn');
+      allBtns.forEach(b => b.disabled = true);
+
+      const q = triviaData[triviaIndex];
+      const isCorrect = guessIdx === q.correct;
+
+      if (isCorrect) {
+        btnEl.classList.add('correct');
+        triviaScoreVal += 10;
+        triviaScore.textContent = triviaScoreVal;
+        triviaFeedback.style.color = 'var(--forest-green)';
+        triviaFeedback.textContent = "Correct! +10 Points";
+      } else {
+        btnEl.classList.add('wrong');
+        allBtns[q.correct].classList.add('correct'); // Show correct answer
+        triviaFeedback.style.color = '#e74c3c';
+        triviaFeedback.textContent = "Incorrect!";
+      }
+
+      setTimeout(() => {
+        triviaIndex++;
+        triviaFeedback.textContent = "";
+        loadTriviaQuestion();
+      }, 1500);
+    }
+
+    function resetTrivia() {
+      triviaIndex = 0;
+      triviaScoreVal = 0;
+      triviaScore.textContent = triviaScoreVal;
+      loadTriviaQuestion();
+    }
+
+    // Init the trivia game
+    loadTriviaQuestion();
+
+    // ======= FIREFLIES =======
+    const firefliesContainer = document.getElementById('fireflies');
+    for (let i = 0; i < 30; i++) {
+      const ff = document.createElement('div');
+      ff.className = 'firefly';
+      ff.style.cssText = `
+    left: ${Math.random() * 100}%;
+    top: ${Math.random() * 100}%;
+    --fx: ${(Math.random() - 0.5) * 200}px;
+    --fy: ${(Math.random() - 0.5) * 200}px;
+    animation-duration: ${Math.random() * 8 + 4}s;
+    animation-delay: ${Math.random() * 8}s;
+    filter: blur(${Math.random() > 0.5 ? 1 : 3}px);
+    width: ${Math.random() * 4 + 2}px;
+    height: ${Math.random() * 4 + 2}px;
+  `;
+      firefliesContainer.appendChild(ff);
+    }
+
+    // ======= CO2 LIVE COUNTER =======
+    let co2Base = 418.32;
+    function updateCO2() { } // removed old stub if there was one to prevent conflict 
+    updateCO2();
+
+    // ======= PLANT SCROLLYTELLING ====================
+    // Preload Images
+    const FRAME_COUNT = 192;
+    const currentFrame = index => `./plant/${index.toString().padStart(5, '0')}.jpg`;
+    const images = [];
+    let loadedCount = 0;
+
+    for (let i = 1; i <= FRAME_COUNT; i++) {
+      const img = new Image();
+      img.src = currentFrame(i);
+      img.onload = () => { loadedCount++; };
+      images.push(img);
+    }
+
+    const canvas = document.getElementById('plantCanvas');
+    const context = canvas.getContext('2d');
+    const plantSection = document.getElementById('plant-sequence');
+
+    function renderCanvas(idx) {
+      if (images.length === 0 || !images[idx]) return;
+      const img = images[idx];
+
+      // 8K Supersampling emulation
+      const baseScale = window.devicePixelRatio || 1;
+      const scale = Math.min(3, Math.max(2, baseScale)); // Force crisp supersampling
+
+      canvas.width = window.innerWidth * scale;
+      canvas.height = window.innerHeight * scale;
+
+      // CSS handles actual display dimension
+      canvas.style.width = window.innerWidth + 'px';
+      canvas.style.height = window.innerHeight + 'px';
+
+      context.scale(scale, scale);
+
+      // Force High-Quality GPU Interpolation
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = 'high';
+
+      // 'Cover' Aspect Ratio (edge-to-edge cinematic)
+      const hRatio = window.innerWidth / img.width;
+      const vRatio = window.innerHeight / img.height;
+      const ratio = Math.max(hRatio, vRatio);
+
+      const centerShift_x = (window.innerWidth - img.width * ratio) / 2;
+      const centerShift_y = (window.innerHeight - img.height * ratio) / 2;
+
+      context.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      context.drawImage(img, 0, 0, img.width, img.height,
+        centerShift_x, centerShift_y, img.width * ratio, img.height * ratio);
+    }
+
+    // Ensure the first frame renders when loaded
+    images[0].onload = () => { loadedCount++; renderCanvas(0); };
+    window.addEventListener('resize', () => renderCanvas(Math.floor(latestFrameIndex)));
+
+    let latestFrameIndex = 0;
+
+    // Tie to scroll via GSAP
+    gsap.to({ frame: 0 }, {
+      frame: FRAME_COUNT - 1,
+      ease: "none",
+      scrollTrigger: {
+        trigger: document.body,
+        start: "top top",
+        end: "bottom bottom",
+        scrub: true,
+        onUpdate: (self) => {
+          latestFrameIndex = self.progress * (FRAME_COUNT - 1);
+          requestAnimationFrame(() => renderCanvas(Math.floor(latestFrameIndex)));
+        }
+      }
+    });
+
+    // ======= PARALLAX ON SCROLL =======
+    window.addEventListener('scroll', () => {
+      const scrollY = window.scrollY;
+      const hero = document.getElementById('hero');
+      if (scrollY < window.innerHeight) {
+        const layers = document.querySelectorAll('.forest-layer');
+        layers[0].style.transform = `translateY(${scrollY * 0.1}px)`;
+        layers[1].style.transform = `translateY(${scrollY * 0.2}px)`;
+        layers[2].style.transform = `translateY(${scrollY * 0.35}px)`;
+        document.querySelectorAll('.sunray').forEach((ray, i) => {
+          ray.style.transform = ray.style.transform.replace(/translateY\([^)]*\)/g, '') + ` translateY(${scrollY * (0.1 + i * 0.02)}px)`;
+        });
+      }
+    });
+
+    // ======= SMOOTH NAV SCROLL =======
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        e.preventDefault();
+        const target = document.querySelector(a.getAttribute('href'));
+        if (target) target.scrollIntoView({ behavior: 'smooth' });
+      });
+    });
+  </script>
+</body>
+
+</html>
